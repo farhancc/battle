@@ -28,9 +28,11 @@ export class MatchController {
     }
 
     startMatch(players: Player[], config: GameConfig) {
+        this.stop();
         if (players.length !== 2) throw new Error("Match requires exactly 2 players");
 
         // Initialize State
+        this.bladeSystem = new BladeSystem();
         this.state = {
             players: players.map((p, i) => ({
                 id: `obj-${p.id}`,
@@ -42,14 +44,17 @@ export class MatchController {
                 },
                 // Random initial velocity
                 velocity: {
-                    x: (Math.random() - 0.5) * 25,
-                    y: (Math.random() - 0.5) * 25
+                    x: (Math.random() - 0.5) * 24,
+                    y: (Math.random() - 0.5) * 24
                 },
-                radius: 30, // config.playerSize
+                radius: 20, // config.playerSize
                 mass: 1,
                 type: 'player',
                 hasBlade: false,
                 isEliminated: false,
+                health: 3,
+                maxHealth: 3,
+                invulnerableUntil: 0,
                 color: p.color,
                 image: p.image,
                 name: p.name
@@ -72,8 +77,10 @@ export class MatchController {
         if (!this.state || this.state.status === 'ended') return;
 
         const now = performance.now();
-        const dt = (now - this.lastTime) / 1000; // Delta time in seconds
+        let dt = (now - this.lastTime) / 1000; // Delta time in seconds
         this.lastTime = now;
+
+        if (dt > 0.1) dt = 0.1;
 
         // 1. Update Physics
         this.physics.update(this.state, dt);
@@ -82,7 +89,7 @@ export class MatchController {
         this.bladeSystem.update(this.state, now);
 
         // 3. Check Win Condition / Kill
-        this.checkKillCondition();
+        this.checkHitCondition();
 
         // 4. Render
         this.renderEngine.draw(this.state);
@@ -90,25 +97,57 @@ export class MatchController {
         this.animationFrameId = requestAnimationFrame(this.loop);
     };
 
-    private checkKillCondition() {
+    private checkHitCondition() {
         if (!this.state || this.state.status !== 'playing') return;
 
         const p1 = this.state.players[0];
         const p2 = this.state.players[1];
+        const now = Date.now();
 
         if (p1.hasBlade || p2.hasBlade) {
-            // Simple distance check for kill (circle to circle collision was already resolved physically, 
-            // but here we check for the "kill event" logic which might be slightly more lenient or strictly overlap)
+            // Simple distance check for hit
             const dx = p2.position.x - p1.position.x;
             const dy = p2.position.y - p1.position.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
 
-            if (dist < p1.radius + p2.radius + 5) { // +5 buffer
-                const killer = p1.hasBlade ? p1 : p2;
+            // Hit radius
+            if (dist < p1.radius + p2.radius + 10) {
+                const attacker = p1.hasBlade ? p1 : p2;
                 const victim = p1.hasBlade ? p2 : p1;
 
-                this.handleElimination(killer, victim);
+                if (victim.invulnerableUntil > now) return;
+
+                this.handleHit(attacker, victim);
             }
+        }
+    }
+
+    private handleHit(attacker: PlayerState, victim: PlayerState) {
+        victim.health--;
+        victim.invulnerableUntil = Date.now() + 1000; // 1s invulnerability
+
+        // Knockback (Stronger than normal collision)
+        const dx = victim.position.x - attacker.position.x;
+        const dy = victim.position.y - attacker.position.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+        const knockbackForce = 15;
+        // Add to existing velocity for chaos
+        victim.velocity.x += (dx / dist) * knockbackForce;
+        victim.velocity.y += (dy / dist) * knockbackForce;
+
+
+
+        // Juice
+        this.renderEngine.triggerShake(10);
+        this.renderEngine.triggerFlash(2); // Short flash
+        this.renderEngine.spawnParticles(victim.position.x, victim.position.y, victim.color, 30);
+
+        this.soundEngine.play('impact');
+        this.emit(EVENTS.DAMAGE, { attacker, victim });
+
+        if (victim.health <= 0) {
+            this.handleElimination(attacker, victim);
         }
     }
 
@@ -119,19 +158,15 @@ export class MatchController {
         this.state.status = 'victory'; // Transition to victory phase
         this.state.winnerId = killer.playerId; // Update winner ID to actual killer
 
+        // Big Juice for Final Kill
         this.soundEngine.play('impact');
-
-        // JUICE!
-        this.renderEngine.triggerShake(30); // More shake
-        this.renderEngine.triggerFlash(10);
-        this.renderEngine.spawnParticles(victim.position.x, victim.position.y, victim.color, 100);
+        this.renderEngine.triggerShake(40);
+        this.renderEngine.triggerFlash(15);
+        this.renderEngine.spawnParticles(victim.position.x, victim.position.y, victim.color, 150);
 
         // Dispatch events
         this.emit(EVENTS.ELIMINATION, { killer, victim });
         this.emit(EVENTS.MATCH_END, { winnerId: killer.playerId });
-
-        // Do NOT stop loop. Let it run for victory animation.
-        // The Arena component will handle the delayed unmount.
     }
 
     resize(width: number, height: number) {
@@ -152,6 +187,7 @@ export class MatchController {
     stop() {
         if (this.animationFrameId) {
             cancelAnimationFrame(this.animationFrameId);
+            this.animationFrameId = null;
         }
         this.state = null;
     }

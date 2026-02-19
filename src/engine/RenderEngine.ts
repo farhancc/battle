@@ -129,7 +129,11 @@ export class RenderEngine {
         this.ctx.fillStyle = '#fff';
         this.ctx.shadowColor = winner.color;
         this.ctx.shadowBlur = 20;
-        this.ctx.font = 'bold 60px "Arial Black", sans-serif';
+
+        // Responsive font size
+        const fontSize = Math.max(30, Math.min(60, width / 10));
+        this.ctx.font = `bold ${fontSize}px "Arial Black", sans-serif`;
+
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText(`${winner.name.toUpperCase()} WINS!`, width / 2, height / 2);
@@ -187,6 +191,11 @@ export class RenderEngine {
             this.ctx.filter = 'grayscale(100%)';
             // Scale down slightly?
             this.ctx.scale(0.9, 0.9);
+        } else if (player.invulnerableUntil > Date.now()) {
+            // Invulnerability Flash (50ms interval)
+            if (Math.floor(Date.now() / 50) % 2 === 0) {
+                this.ctx.globalAlpha = 0.3;
+            }
         }
 
         // Held Blade (Draw FIRST so it appears behind the player)

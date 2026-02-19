@@ -28,6 +28,9 @@ export interface PlayerState extends PhysicsObject {
     color: string;
     image?: string;
     name: string; // Added for display
+    health: number;
+    maxHealth: number;
+    invulnerableUntil: number;
 }
 
 export interface BladeState extends PhysicsObject {
@@ -57,5 +60,6 @@ export const EVENTS = {
     BLADE_SPAWN: 'BLADE_SPAWN',
     BLADE_PICKUP: 'BLADE_PICKUP',
     COLLISION: 'COLLISION',
+    DAMAGE: 'DAMAGE',
     ELIMINATION: 'ELIMINATION',
 } as const;

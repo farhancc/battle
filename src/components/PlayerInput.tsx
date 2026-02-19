@@ -215,6 +215,15 @@ export default function PlayerInput({ onStart }: PlayerInputProps) {
                     background: #0d0a06;
                     position: relative;
                     transition: border-color 0.3s;
+                    width: 50px;
+                    height: 50px;
+                }
+
+                @media (min-width: 640px) {
+                    .avatar-ring {
+                        width: 90px;
+                        height: 90px;
+                    }
                 }
 
                 .warrior-card:hover .avatar-ring {
@@ -658,7 +667,7 @@ export default function PlayerInput({ onStart }: PlayerInputProps) {
 
                                                 {/* Avatar */}
                                                 <div style={{ position: 'relative' }}>
-                                                    <div className="avatar-ring rounded-full overflow-hidden" style={{ width: 90, height: 90 }}>
+                                                    <div className="avatar-ring rounded-full overflow-hidden">
                                                         {player.image ? (
                                                             <img src={player.image} alt={player.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                                         ) : (

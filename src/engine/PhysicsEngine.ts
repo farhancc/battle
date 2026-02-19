@@ -1,14 +1,15 @@
 import { MatchState, PlayerState, Vector2 } from './types';
 
 const FRICTION = 1.0; // No friction - keep moving forever
-const WALL_BOUNCE = 1.05; // Gain energy from walls
-const PLAYER_RADIUS = 30;
-const MAX_SPEED = 35; // VERY FAST
-const GRAVITY = 0.25; // Low gravity for floaty chaos
+const WALL_BOUNCE = 1.0; // Gain energy from walls
+const PLAYER_RADIUS = 15;
+const MAX_SPEED = 27; // VERY FAST
+const GRAVITY = 0.05; // Low gravity for floaty chaos
 const BIAS_STRENGTH = 0.3; // Stronger bias
 
 export class PhysicsEngine {
-    constructor() { }
+    constructor() {
+    }
 
     update(state: MatchState, dt: number) {
         if (state.status !== 'playing' && state.status !== 'victory') return;
@@ -19,6 +20,8 @@ export class PhysicsEngine {
             state.players.forEach(p => {
                 p.velocity.x *= 0.9;
                 p.velocity.y *= 0.9;
+
+
             });
             return;
         }
@@ -32,7 +35,7 @@ export class PhysicsEngine {
             // Apply Friction (None)
             player.velocity.x *= FRICTION;
             player.velocity.y *= FRICTION;
-
+            player.radius = PLAYER_RADIUS
             // Cap Speed?
             const speed = Math.sqrt(player.velocity.x ** 2 + player.velocity.y ** 2);
             if (speed > MAX_SPEED) {

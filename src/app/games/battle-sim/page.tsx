@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Arena from '../../../components/Arena';
 import PlayerInput from '../../../components/PlayerInput';
-import Scoreboard from '../../../components/Scoreboard';
 import TournamentBracket from '../../../components/TournamentBracket';
 import { TournamentController, BracketMatch } from '../../../engine/TournamentController';
 import { Player } from '../../../engine/types';
@@ -92,13 +91,16 @@ export default function Home() {
     };
 
     const handleMatchEnd = (winnerId: string) => {
-        if (!controller || !currentMatch) return;
-
-        console.log("Match winner:", winnerId);
-        controller.recordWinner(currentMatch.id, winnerId);
-
-        // Go back to bracket
-        setMode('bracket');
+        // Tournament Mode
+        if (controller && currentMatch) {
+            console.log("Match winner:", winnerId);
+            controller.recordWinner(currentMatch.id, winnerId);
+            setMode('bracket');
+        } else {
+            // Single Match Mode -> Go back to Input
+            setMode('input');
+            setCurrentMatch(null);
+        }
     };
 
     return (
@@ -135,9 +137,6 @@ export default function Home() {
 
             {mode === 'match' && currentMatch && currentMatch.players[0] && currentMatch.players[1] && (
                 <div className="w-full h-full absolute inset-0 bg-black z-10">
-                    <div className="absolute top-0 left-0 w-full z-20 pointer-events-none">
-                        <Scoreboard player1={currentMatch.players[0]!} player2={currentMatch.players[1]!} />
-                    </div>
                     <div className="w-full h-full flex items-center justify-center relative">
                         {/* Background for Arena */}
                         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-gray-900 to-black z-0"></div>
@@ -151,44 +150,47 @@ export default function Home() {
                         </div>
                     </div>
                 </div>
-            )}
+            )
+            }
 
-            {mode === 'champion' && champion && (
-                <div className="flex flex-col items-center animate-fade-in text-center z-50 relative">
-                    {/* Victory Burst Background */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-pink-500/20 to-purple-500/20 rounded-full blur-[100px] animate-pulse pointer-events-none"></div>
+            {
+                mode === 'champion' && champion && (
+                    <div className="flex flex-col items-center animate-fade-in text-center z-50 relative">
+                        {/* Victory Burst Background */}
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-pink-500/20 to-purple-500/20 rounded-full blur-[100px] animate-pulse pointer-events-none"></div>
 
-                    <h1 className="text-8xl md:text-9xl font-black text-white mb-8 uppercase tracking-tighter drop-shadow-[0_0_30px_rgba(255,255,255,0.5)] animate-bounce">
-                        VICTOR
-                    </h1>
+                        <h1 className="text-5xl sm:text-7xl md:text-9xl font-black text-white mb-8 uppercase tracking-tighter drop-shadow-[0_0_30px_rgba(255,255,255,0.5)] animate-bounce text-center px-4">
+                            VICTOR
+                        </h1>
 
-                    <div className="relative group">
-                        <div className="absolute inset-0 bg-gradient-to-r from-pink-500 to-purple-500 rounded-full blur-xl opacity-75 group-hover:opacity-100 transition-opacity duration-500 animate-pulse"></div>
-                        <div className="relative w-48 h-48 rounded-full border-4 border-white overflow-hidden shadow-2xl z-10" style={{ borderColor: champion.color }}>
-                            {champion.image ? (
-                                <img src={champion.image} alt={champion.name} className="w-full h-full object-cover" />
-                            ) : (
-                                <div className="w-full h-full" style={{ backgroundColor: champion.color }}></div>
-                            )}
+                        <div className="relative group">
+                            <div className="absolute inset-0 bg-gradient-to-r from-pink-500 to-purple-500 rounded-full blur-xl opacity-75 group-hover:opacity-100 transition-opacity duration-500 animate-pulse"></div>
+                            <div className="relative w-32 h-32 sm:w-48 sm:h-48 rounded-full border-4 border-white overflow-hidden shadow-2xl z-10" style={{ borderColor: champion.color }}>
+                                {champion.image ? (
+                                    <img src={champion.image} alt={champion.name} className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="w-full h-full" style={{ backgroundColor: champion.color }}></div>
+                                )}
+                            </div>
+                            {/* Crown Icon Overlay */}
+                            <div className="absolute -top-8 sm:-top-12 left-1/2 -translate-x-1/2 text-4xl sm:text-6xl drop-shadow-lg z-20 animate-bounce delay-100">
+                                👑
+                            </div>
                         </div>
-                        {/* Crown Icon Overlay */}
-                        <div className="absolute -top-12 left-1/2 -translate-x-1/2 text-6xl drop-shadow-lg z-20 animate-bounce delay-100">
-                            👑
-                        </div>
+
+                        <h2 className="mt-8 text-3xl sm:text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-pink-200 to-white drop-shadow-[0_0_10px_rgba(236,72,153,0.5)] text-center px-4 break-words max-w-full">
+                            {champion.name}
+                        </h2>
+
+                        <button
+                            onClick={() => window.location.reload()}
+                            className="mt-16 text-gray-400 hover:text-white border-b border-gray-600 hover:border-white pb-2 transition-all uppercase tracking-widest text-sm hover:scale-105"
+                        >
+                            Initialize New Tournament
+                        </button>
                     </div>
-
-                    <h2 className="mt-8 text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-pink-200 to-white drop-shadow-[0_0_10px_rgba(236,72,153,0.5)]">
-                        {champion.name}
-                    </h2>
-
-                    <button
-                        onClick={() => window.location.reload()}
-                        className="mt-16 text-gray-400 hover:text-white border-b border-gray-600 hover:border-white pb-2 transition-all uppercase tracking-widest text-sm hover:scale-105"
-                    >
-                        Initialize New Tournament
-                    </button>
-                </div>
-            )}
-        </main>
+                )
+            }
+        </main >
     );
 }

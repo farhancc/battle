@@ -1,8 +1,8 @@
 import { BladeState, MatchState, PlayerState, Vector2 } from './types';
 
-const BLADE_SPAWN_MIN_TIME = 2000;
+const BLADE_SPAWN_MIN_TIME = 3000;
 const BLADE_SPAWN_MAX_TIME = 5000;
-const BLADE_RADIUS = 15;
+const BLADE_RADIUS = 10;
 
 export class BladeSystem {
     private nextSpawnTime: number = 0;

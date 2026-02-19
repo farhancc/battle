@@ -5,9 +5,11 @@ interface ScoreboardProps {
     player1: Player;
     player2: Player;
     timer?: number;
+    p1Health?: number;
+    p2Health?: number;
 }
 
-export default function Scoreboard({ player1, player2, timer }: ScoreboardProps) {
+export default function Scoreboard({ player1, player2, timer, p1Health = 3, p2Health = 3 }: ScoreboardProps) {
     return (
         <>
             <style>{`
@@ -17,6 +19,7 @@ export default function Scoreboard({ player1, player2, timer }: ScoreboardProps)
                     position: absolute;
                     top: 0; left: 0;
                     width: 100%;
+                    box-sizing: border-box;
                     pointer-events: none;
                     z-index: 50;
                     padding: 10px 16px 0;
@@ -94,6 +97,13 @@ export default function Scoreboard({ player1, player2, timer }: ScoreboardProps)
                     justify-content: center;
                 }
 
+                @media (max-width: 600px) {
+                    .avatar-ring {
+                        width: 28px;
+                        height: 28px;
+                    }
+                }
+
                 .avatar-ring img {
                     width: 100%;
                     height: 100%;
@@ -158,7 +168,7 @@ export default function Scoreboard({ player1, player2, timer }: ScoreboardProps)
                     height: 100%;
                     border-radius: 1px;
                     width: 100%;
-                    transition: width 0.4s ease;
+                    transition: width 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
                 }
 
                 .health-shimmer {
@@ -273,7 +283,10 @@ export default function Scoreboard({ player1, player2, timer }: ScoreboardProps)
                         <div className="player-info">
                             <span className="player-name">{player1.name}</span>
                             <div className="health-track">
-                                <div className="health-fill" style={{ background: player1.color || '#3b82f6' }}>
+                                <div className="health-fill" style={{
+                                    background: player1.color || '#3b82f6',
+                                    width: `${(Math.max(0, p1Health) / 3) * 100}%`
+                                }}>
                                     <div className="health-shimmer" />
                                 </div>
                             </div>
@@ -311,7 +324,10 @@ export default function Scoreboard({ player1, player2, timer }: ScoreboardProps)
                         <div className="player-info">
                             <span className="player-name">{player2.name}</span>
                             <div className="health-track">
-                                <div className="health-fill" style={{ background: player2.color || '#ef4444' }}>
+                                <div className="health-fill" style={{
+                                    background: player2.color || '#ef4444',
+                                    width: `${(Math.max(0, p2Health) / 3) * 100}%`
+                                }}>
                                     <div className="health-shimmer" />
                                 </div>
                             </div>

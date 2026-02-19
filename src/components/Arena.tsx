@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MatchController } from '../engine/MatchController';
 import { SoundEngine } from '../engine/SoundEngine';
-import { Player, EVENTS } from '../engine/types';
+import { Player, EVENTS, MatchState, PlayerState } from '../engine/types';
+import Scoreboard from './Scoreboard';
 
 interface ArenaProps {
     players: Player[];
@@ -15,12 +16,32 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [controller, setController] = useState<MatchController | null>(null);
     const [tick, setTick] = useState(0);
+    const [winnerId, setWinnerId] = useState<string | null>(null);
+    const [playerHealths, setPlayerHealths] = useState<{ [key: string]: number }>({});
 
     // Flicker effect for the "LIVE" indicator
     useEffect(() => {
         const interval = setInterval(() => setTick(t => t + 1), 1800 + Math.random() * 600);
         return () => clearInterval(interval);
     }, []);
+
+    const startMatch = (mc: MatchController) => {
+        if (!canvasRef.current || !containerRef.current) return;
+
+        // Reset state
+        setWinnerId(null);
+
+        canvasRef.current.width = containerRef.current.clientWidth;
+        canvasRef.current.height = containerRef.current.clientHeight;
+
+        const config = {
+            predeterminedWinnerId: Math.random() < 0.5 ? players[0].id : players[1].id,
+            arenaWidth: canvasRef.current.width,
+            arenaHeight: canvasRef.current.height,
+        };
+
+        mc.startMatch(players, config);
+    };
 
     useEffect(() => {
         if (!canvasRef.current || !containerRef.current) return;
@@ -32,21 +53,26 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
         const matchController = new MatchController(canvasRef.current, soundEngine);
         setController(matchController);
 
-        canvasRef.current.width = containerRef.current.clientWidth;
-        canvasRef.current.height = containerRef.current.clientHeight;
+        startMatch(matchController);
 
-        const config = {
-            predeterminedWinnerId: Math.random() < 0.5 ? players[0].id : players[1].id,
-            arenaWidth: canvasRef.current.width,
-            arenaHeight: canvasRef.current.height,
-        };
+        matchController.on(EVENTS.MATCH_START, (state: MatchState) => {
+            const initialHealths: { [key: string]: number } = {};
+            state.players.forEach(p => initialHealths[p.playerId] = p.health);
+            setPlayerHealths(initialHealths);
+        });
 
-        matchController.startMatch(players, config);
+        matchController.on(EVENTS.DAMAGE, (data: { attacker: PlayerState, victim: PlayerState }) => {
+            setPlayerHealths(prev => ({
+                ...prev,
+                [data.victim.playerId]: data.victim.health
+            }));
+        });
 
         matchController.on(EVENTS.MATCH_END, (data: { winnerId: string }) => {
+            // Delay showing the buttons slightly to let the victory animation play a bit
             setTimeout(() => {
-                onMatchEnd(data.winnerId);
-            }, 4000);
+                setWinnerId(data.winnerId);
+            }, 2000);
         });
 
         return () => { matchController.stop(); };
@@ -65,6 +91,18 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
         handleResize();
         return () => window.removeEventListener('resize', handleResize);
     }, [controller]);
+
+    const handleRematch = () => {
+        if (controller) {
+            startMatch(controller);
+        }
+    };
+
+    const handleContinue = () => {
+        if (winnerId) {
+            onMatchEnd(winnerId);
+        }
+    };
 
     const p1 = players[0];
     const p2 = players[1];
@@ -197,6 +235,40 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
                     display: flex;
                     align-items: center;
                     justify-content: center;
+                }
+                
+                @media (max-width: 600px) {
+                    .hud-avatar {
+                        width: 20px;
+                        height: 20px;
+                    }
+                    .status-bar {
+                        padding: 0 10px;
+                        gap: 8px;
+                    }
+                    .status-label {
+                        display: none;
+                    }
+                    .status-value {
+                        font-size: 0.75rem;
+                    }
+                    .big-fight-text {
+                        font-size: 1.2rem;
+                    }
+                    .fight-name {
+                        font-size: 0.5rem;
+                        max-width: 140px;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        display: block;
+                    }
+                    .hud-fighter {
+                        padding: 0 8px;
+                    }
+                    .hud-name {
+                        max-width: 80px;
+                    }
                 }
 
                 .hud-avatar img {
@@ -402,6 +474,59 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
                 .arena-root {
                     animation: flicker 8s ease-in-out infinite;
                 }
+
+                /* Post Match Overlay */
+                .post-match-overlay {
+                    position: absolute;
+                    inset: 0;
+                    z-index: 50;
+                    background: rgba(0,0,0,0.6);
+                    backdrop-filter: blur(4px);
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 20px;
+                    animation: fadeIn 0.5s ease-out;
+                }
+
+                .match-btn {
+                    padding: 15px 40px;
+                    font-family: 'Bebas Neue', sans-serif;
+                    font-size: 1.5rem;
+                    letter-spacing: 0.1em;
+                    color: white;
+                    background: transparent;
+                    border: 2px solid rgba(255, 255, 255, 0.2);
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    text-transform: uppercase;
+                    min-width: 200px;
+                    position: relative;
+                    overflow: hidden;
+                }
+
+                .match-btn:hover {
+                    background: rgba(255, 255, 255, 0.1);
+                    border-color: rgba(255, 255, 255, 0.8);
+                    transform: scale(1.05);
+                    box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+                }
+
+                .match-btn.primary {
+                    background: #E53E1A;
+                    border-color: #E53E1A;
+                }
+
+                .match-btn.primary:hover {
+                    background: #ff4d29;
+                    box-shadow: 0 0 30px rgba(229, 62, 26, 0.4);
+                }
+
+                @keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
             `}</style>
 
             <div className="arena-root" ref={containerRef}>
@@ -422,34 +547,13 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
                 <div className="floor-line" />
 
                 {/* Top HUD */}
-                <div className="hud-bar">
-                    <div className="hud-fighter">
-                        <div className="hud-avatar">
-                            {p1?.image
-                                ? <img src={p1.image} alt={p1.name} />
-                                : <span className="hud-avatar-init">{p1?.name?.[0] ?? '?'}</span>
-                            }
-                        </div>
-                        <span className="hud-name">{p1?.name ?? 'Fighter 1'}</span>
-                    </div>
-
-                    <div className="hud-center">
-                        <span className="hud-vs">VS</span>
-                        <div className="hud-live">
-                            <div className="live-dot" />
-                            <span className="live-label">Live</span>
-                        </div>
-                    </div>
-
-                    <div className="hud-fighter right">
-                        <div className="hud-avatar">
-                            {p2?.image
-                                ? <img src={p2.image} alt={p2.name} />
-                                : <span className="hud-avatar-init">{p2?.name?.[0] ?? '?'}</span>
-                            }
-                        </div>
-                        <span className="hud-name">{p2?.name ?? 'Fighter 2'}</span>
-                    </div>
+                <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', zIndex: 100 }}>
+                    <Scoreboard
+                        player1={p1}
+                        player2={p2}
+                        p1Health={playerHealths[p1.id] ?? 3}
+                        p2Health={playerHealths[p2.id] ?? 3}
+                    />
                 </div>
 
                 {/* Canvas */}
@@ -458,6 +562,18 @@ export default function Arena({ players, onMatchEnd }: ArenaProps) {
                     <div className="tape-mark right" />
                     <canvas ref={canvasRef} />
                 </div>
+
+                {/* Post Match Controls */}
+                {winnerId && (
+                    <div className="post-match-overlay">
+                        <button className="match-btn" onClick={handleRematch}>
+                            Rematch
+                        </button>
+                        <button className="match-btn primary" onClick={handleContinue}>
+                            Continue
+                        </button>
+                    </div>
+                )}
 
                 {/* Bottom status bar */}
                 <div className="status-bar">
