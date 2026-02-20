@@ -40,17 +40,13 @@ export default function TournamentBracket({ controller }: TournamentBracketProps
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap');
 
-                html, body {
-                    overflow-y: auto !important;
-                    overflow-x: auto !important;
-                }
-
                 .bracket-root {
                     font-family: 'Barlow Condensed', sans-serif;
                     background: #080E14;
                     min-height: 100vh;
+                    width: 100%;
+                    overflow-x: hidden; /* Prevent page scroll, force internal scroll */
                     position: relative;
-                    /* No overflow hidden/auto here — let the page scroll naturally */
                 }
 
                 /* Background layers use absolute, NOT fixed, so they don't clip scroll */
@@ -96,6 +92,7 @@ export default function TournamentBracket({ controller }: TournamentBracketProps
                     text-align: center;
                 }
 
+                /* ... (badges/titles same) ... */
                 .competition-badge {
                     display: inline-flex;
                     align-items: center;
@@ -152,18 +149,26 @@ export default function TournamentBracket({ controller }: TournamentBracketProps
                 .bracket-scroll-container {
                     position: relative;
                     z-index: 10;
-                    padding: 16px 32px 48px;
+                    width: 100%;
+                    padding: 16px 0 48px; /* Reduced side padding, let children handle it */
                     overflow-x: auto;
-                    overflow-y: visible;
+                    overflow-y: hidden;
                     -webkit-overflow-scrolling: touch;
+                    /* Hide scrollbar */
+                    scrollbar-width: none; 
+                    -ms-overflow-style: none;
+                }
+                .bracket-scroll-container::-webkit-scrollbar { 
+                    display: none; 
                 }
 
                 .bracket-columns {
                     display: flex;
                     gap: 0;
                     align-items: flex-start;
+                    /* Ensure it takes enough width */
                     width: max-content;
-                    min-width: 100%;
+                    padding: 0 16px; /* Add padding inside the scroll content */
                 }
 
                 .round-column {
@@ -452,6 +457,41 @@ export default function TournamentBracket({ controller }: TournamentBracketProps
                     width: 8px;
                     height: 8px;
                     border-radius: 1px;
+                }
+
+                @media (max-width: 640px) {
+                    .bracket-header {
+                        padding: 20px 16px;
+                    }
+
+                    .main-title {
+                        font-size: 2rem;
+                    }
+
+                    .bracket-scroll-container {
+                        padding-bottom: 40px;
+                    }
+
+                    /* Just zoom out a little to show more context, but rely on scroll */
+                    .bracket-columns {
+                        /* Slight shrink to fit more columns */
+                        transform-origin: top left;
+                        transform: scale(0.85); 
+                        margin-bottom: -15%; /* Compensate vertical space ?? optional */
+                    }
+                    
+                    /* Adjust legend for mobile */
+                    .legend {
+                        padding: 16px 20px;
+                        gap: 12px;
+                        justify-content: center;
+                    }
+                }
+
+                @media (max-width: 400px) {
+                     .bracket-columns {
+                        transform: scale(0.75); 
+                    }
                 }
             `}</style>
 
